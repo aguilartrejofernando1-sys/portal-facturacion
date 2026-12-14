@@ -6,7 +6,7 @@
   <title>Portal de Proveedores — Facturación Nacional</title>
   <style>
     :root {
-      --bg: #f1f5f9;  
+      --bg: #f1f5f9;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
@@ -268,7 +268,7 @@
     .msg.ok { background: var(--green-bg); color: var(--green-text); border: 1px solid #bbf7d0; display: block; }
     .msg.err { background: var(--red-bg); color: var(--red-text); border: 1px solid #fecaca; display: block; }
 
-    /* Ventana emergente (Modal) sobre el formulario */
+    /* Ventana emergente (Modal) para las 3 pestañas */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -284,7 +284,9 @@
 
     .modal-box {
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
+      max-height: 90vh;
+      overflow-y: auto;
       background: #ffffff;
       border-radius: 18px;
       padding: 24px 20px;
@@ -319,6 +321,12 @@
       padding: 14px 12px;
       margin-bottom: 12px;
     }
+    .folio-label {
+      font-size: 12px;
+      color: #1e40af;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
     .folio-code {
       font-size: 30px;
       font-weight: 800;
@@ -338,6 +346,25 @@
       cursor: pointer;
     }
     .copy-btn:hover { background: #1d4ed8; }
+
+    .modal-details {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 13.5px;
+      color: #334155;
+      line-height: 1.55;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .modal-details.purple-box {
+      background: #f5f3ff;
+      border-color: #ddd6fe;
+      color: #4c1d95;
+    }
+
     .warn-text {
       font-size: 13px;
       color: #92400e;
@@ -348,6 +375,7 @@
       text-align: left;
       line-height: 1.45;
       margin-bottom: 16px;
+      display: none;
     }
     .modal-close-btn {
       width: 100%;
@@ -361,6 +389,8 @@
       cursor: pointer;
     }
     .modal-close-btn:hover { background: #1e293b; }
+    .modal-close-btn.purple-btn { background: var(--purple); }
+    .modal-close-btn.purple-btn:hover { background: var(--purple-dark); }
 
     .info-pill {
       background: #f5f3ff;
@@ -516,21 +546,23 @@
     </div>
   </div>
 
-  <!-- ==================== VENTANA EMERGENTE DE FOLIO ==================== -->
-  <div id="modalFolio" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalFolioTitulo">
+  <!-- ==================== VENTANA EMERGENTE DE CONFIRMACIÓN ==================== -->
+  <div id="modalConfirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
     <div class="modal-box">
       <div class="modal-icon">✅</div>
-      <h2 id="modalFolioTitulo">¡Cotización registrada!</h2>
-      <p class="modal-sub">También enviamos este folio a <strong id="modalCorreo"></strong>.</p>
-      <div class="folio-banner">
-        <div style="font-size:12px;color:#1e40af;font-weight:700;letter-spacing:0.5px;">TU FOLIO DE COTIZACIÓN</div>
+      <h2 id="modalTitulo"></h2>
+      <p id="modalSub" class="modal-sub"></p>
+
+      <div id="modalFolioWrap" class="folio-banner" style="display:none;">
+        <div id="modalFolioLabel" class="folio-label"></div>
         <div id="modalFolioCode" class="folio-code"></div>
         <button type="button" id="btnCopiarModal" class="copy-btn">Copiar folio</button>
       </div>
-      <div class="warn-text">
-        <strong>⚠️ Importante:</strong> Guarda este folio y no lo pierdas. Te lo solicitaremos en la pestaña <strong>Factura</strong> una vez que tu cotización sea autorizada.
-      </div>
-      <button type="button" id="btnCerrarModal" class="modal-close-btn">Entendido, ya guardé mi folio</button>
+
+      <div id="modalDetalles" class="modal-details"></div>
+      <div id="modalWarn" class="warn-text"></div>
+
+      <button type="button" id="btnCerrarModal" class="modal-close-btn">Entendido</button>
     </div>
   </div>
 
@@ -595,23 +627,57 @@
       document.getElementById('facFolioCot').value = FOLIO_INICIAL;
     }
 
-    // ---------- MODAL DE FOLIO ----------
-    const modalFolio = document.getElementById('modalFolio');
+    // ---------- MODAL UNIFICADO DE CONFIRMACIÓN ----------
+    const modalConfirm = document.getElementById('modalConfirm');
+    const modalTitulo = document.getElementById('modalTitulo');
+    const modalSub = document.getElementById('modalSub');
+    const modalFolioWrap = document.getElementById('modalFolioWrap');
+    const modalFolioLabel = document.getElementById('modalFolioLabel');
     const modalFolioCode = document.getElementById('modalFolioCode');
-    const modalCorreo = document.getElementById('modalCorreo');
+    const modalDetalles = document.getElementById('modalDetalles');
+    const modalWarn = document.getElementById('modalWarn');
     const btnCopiarModal = document.getElementById('btnCopiarModal');
     const btnCerrarModal = document.getElementById('btnCerrarModal');
 
-    function abrirModalFolio(folio, correo) {
-      FOLIO_MODAL_ACTUAL = folio;
-      modalFolioCode.textContent = folio;
-      modalCorreo.textContent = correo;
-      btnCopiarModal.textContent = 'Copiar folio';
-      modalFolio.classList.add('open');
+    function abrirModalConfirmacion(opciones) {
+      modalTitulo.textContent = opciones.titulo || '¡Registro exitoso!';
+      modalSub.innerHTML = opciones.subHtml || '';
+
+      if (opciones.folio) {
+        FOLIO_MODAL_ACTUAL = opciones.folio;
+        modalFolioLabel.textContent = opciones.folioLabel || 'FOLIO';
+        modalFolioCode.textContent = opciones.folio;
+        btnCopiarModal.textContent = 'Copiar folio';
+        modalFolioWrap.style.display = 'block';
+      } else {
+        FOLIO_MODAL_ACTUAL = '';
+        modalFolioWrap.style.display = 'none';
+      }
+
+      if (opciones.detallesHtml) {
+        modalDetalles.innerHTML = opciones.detallesHtml;
+        modalDetalles.className = 'modal-details' + (opciones.esMorado ? ' purple-box' : '');
+        modalDetalles.style.display = 'block';
+      } else {
+        modalDetalles.innerHTML = '';
+        modalDetalles.style.display = 'none';
+      }
+
+      if (opciones.warnHtml) {
+        modalWarn.innerHTML = opciones.warnHtml;
+        modalWarn.style.display = 'block';
+      } else {
+        modalWarn.innerHTML = '';
+        modalWarn.style.display = 'none';
+      }
+
+      btnCerrarModal.textContent = opciones.textoBoton || 'Entendido';
+      btnCerrarModal.className = 'modal-close-btn' + (opciones.esMorado ? ' purple-btn' : '');
+      modalConfirm.classList.add('open');
     }
 
     btnCerrarModal.addEventListener('click', function() {
-      modalFolio.classList.remove('open');
+      modalConfirm.classList.remove('open');
     });
 
     btnCopiarModal.addEventListener('click', function() {
@@ -646,6 +712,14 @@
     // ---------- UTILIDADES ----------
     function normalizar(t) {
       return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function escaparHtml(t) {
+      return String(t || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function leerBase64(archivo) {
@@ -720,7 +794,7 @@
         tallerList.innerHTML = filtrados.map(function(t) {
           const clase = (t === TALLER_SELECCIONADO) ? 'combo-item selected' : 'combo-item';
           const valSeguro = t.split('"').join('&quot;');
-          return '<div class="' + clase + '" data-val="' + valSeguro + '">' + t + '</div>';
+          return '<div class="' + clase + '" data-val="' + valSeguro + '">' + escaparHtml(t) + '</div>';
         }).join('');
       }
       tallerList.classList.add('open');
@@ -747,7 +821,6 @@
       }
     });
 
-    // Cargar talleres desde BD_CV al iniciar
     llamarApi('obtenerTalleresPortal')
       .then(function(lista) {
         LISTA_TALLERES = lista || [];
@@ -782,8 +855,8 @@
             return;
           }
           cont.innerHTML = lista.map(function(item) {
-            return '<button type="button" class="chip" data-folio="' + item.folio + '">' +
-              item.folio + ' · ' + item.taller + '</button>';
+            return '<button type="button" class="chip" data-folio="' + escaparHtml(item.folio) + '">' +
+              escaparHtml(item.folio) + ' · ' + escaparHtml(item.taller) + '</button>';
           }).join('');
           box.style.display = 'block';
         } catch (e) {
@@ -855,7 +928,15 @@
         document.getElementById('formCot').reset();
         TALLER_SELECCIONADO = '';
         resetearCajasArchivo([['boxCotPdf', 'nameCotPdf', 'Toca para seleccionar archivo .pdf']]);
-        abrirModalFolio(res.folio, res.correo);
+
+        abrirModalConfirmacion({
+          titulo: '¡Cotización registrada!',
+          subHtml: 'También enviamos este folio a <strong>' + escaparHtml(res.correo) + '</strong>.',
+          folio: res.folio,
+          folioLabel: 'TU FOLIO DE COTIZACIÓN',
+          warnHtml: '<strong>⚠️ Importante:</strong> Guarda este folio y no lo pierdas. Te lo solicitaremos en la pestaña <strong>Factura</strong> una vez que tu cotización sea autorizada.',
+          textoBoton: 'Entendido, ya guardé mi folio'
+        });
       } catch (err) {
         msg.className = 'msg err';
         msg.textContent = err.message || 'Ocurrió un error al subir la cotización.';
@@ -915,16 +996,18 @@
           evidenciaBase64: evBase64 || ''
         });
 
-        msg.className = 'msg ok';
         const totalFmt = Number(res.total || 0).toLocaleString('es-MX', {
           minimumFractionDigits: 2, maximumFractionDigits: 2
         });
-        msg.innerHTML =
-          '<strong>¡Factura recibida correctamente!</strong><br>' +
-          'Folio interno: <strong>' + res.id + '</strong><br>' +
-          'Proveedor: ' + res.emisor + ' (' + res.rfc + ')<br>' +
-          'Factura: ' + res.serieFolio + ' | ' + res.metodoPago + ' | $' + totalFmt + ' ' + res.moneda +
-          (res.folioCotizacion ? '<br>Cotización vinculada: <strong>' + res.folioCotizacion + '</strong>' : '');
+
+        let detallesFac =
+          '<strong>Proveedor:</strong> ' + escaparHtml(res.emisor) + ' (' + escaparHtml(res.rfc) + ')<br>' +
+          '<strong>Factura:</strong> ' + escaparHtml(res.serieFolio) + ' · ' + escaparHtml(res.metodoPago) + '<br>' +
+          '<strong>Total:</strong> $' + totalFmt + ' ' + escaparHtml(res.moneda);
+        if (res.folioCotizacion) {
+          detallesFac += '<br><strong>Cotización vinculada:</strong> ' + escaparHtml(res.folioCotizacion);
+        }
+
         document.getElementById('formFac').reset();
         RFC_XML_ACTUAL = '';
         document.getElementById('chipsCotBox').style.display = 'none';
@@ -933,6 +1016,15 @@
           ['boxFacPdf', 'nameFacPdf', 'Toca para seleccionar archivo .pdf'],
           ['boxFacEv', 'nameFacEv', 'Opcional: selecciona archivo .pdf']
         ]);
+
+        abrirModalConfirmacion({
+          titulo: '¡Factura recibida!',
+          subHtml: 'Tu factura quedó registrada y lista para revisión.',
+          folio: res.id,
+          folioLabel: 'FOLIO INTERNO DE FACTURA',
+          detallesHtml: detallesFac,
+          textoBoton: 'Entendido'
+        });
       } catch (err) {
         msg.className = 'msg err';
         msg.textContent = err.message || 'Ocurrió un error al subir la factura.';
@@ -980,19 +1072,27 @@
           pdfBase64: pdfBase64
         });
 
-        msg.className = 'msg ok';
-        let texto = '<strong>¡Complemento registrado correctamente!</strong><br>' +
-          'Proveedor: ' + res.emisor + '<br>' +
-          'Factura(s) vinculada(s): <strong>' + res.facturasActualizadas.join(', ') + '</strong>';
+        let detallesComp =
+          '<strong>Proveedor:</strong> ' + escaparHtml(res.emisor) + '<br>' +
+          '<strong>Factura(s) vinculada(s):</strong> ' + escaparHtml(res.facturasActualizadas.join(', '));
         if (res.uuidsNoEncontrados && res.uuidsNoEncontrados.length > 0) {
-          texto += '<br><br><small>Nota: El XML incluía otros folios no registrados aquí (' + res.uuidsNoEncontrados.join(', ') + ').</small>';
+          detallesComp += '<br><br><small>Nota: El XML incluía otros folios no registrados aquí (' +
+            escaparHtml(res.uuidsNoEncontrados.join(', ')) + ').</small>';
         }
-        msg.innerHTML = texto;
+
         document.getElementById('formComp').reset();
         resetearCajasArchivo([
           ['boxCompXml', 'nameCompXml', 'Toca para seleccionar archivo .xml'],
           ['boxCompPdf', 'nameCompPdf', 'Toca para seleccionar archivo .pdf']
         ]);
+
+        abrirModalConfirmacion({
+          titulo: '¡Complemento registrado!',
+          subHtml: 'Tu complemento de pago fue vinculado automáticamente.',
+          detallesHtml: detallesComp,
+          esMorado: true,
+          textoBoton: 'Entendido'
+        });
       } catch (err) {
         msg.className = 'msg err';
         msg.textContent = err.message || 'Ocurrió un error al procesar el complemento.';
