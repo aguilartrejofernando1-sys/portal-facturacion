@@ -495,15 +495,19 @@
 
           <div class="field" id="campoCotTaller">
             <label for="cotTallerInput">Taller <span class="req">*</span></label>
-            <div class="combo-wrap">
+            <div class="combo-wrap" id="tallerComboWrap">
               <input type="text" id="cotTallerInput" placeholder="Escribe o selecciona (ej. T o Toluca)..." autocomplete="off" required>
               <div id="cotTallerList" class="combo-list"></div>
             </div>
           </div>
 
           <div class="field" id="campoCotCapex" style="display:none;">
-            <label for="cotCapexInput">Código o nombre del proyecto CAPEX <span class="req">*</span></label>
-            <input type="text" id="cotCapexInput" placeholder="Ej. CPX-2026-04 o nombre del proyecto" autocomplete="off">
+            <label for="cotCapexInput">Proyecto CAPEX <span class="req">*</span></label>
+            <div class="combo-wrap" id="capexComboWrap">
+              <input type="text" id="cotCapexInput" placeholder="Busca por código o nombre del proyecto..." autocomplete="off">
+              <div id="cotCapexList" class="combo-list"></div>
+            </div>
+            <input type="text" id="cotCapexManual" placeholder="Escribe el código o nombre del proyecto CAPEX" autocomplete="off" style="display:none; margin-top:8px;">
           </div>
 
           <div class="field">
@@ -636,6 +640,13 @@
     let LISTA_TALLERES = [];
     let TALLERES_CARGANDO = true;
     let TALLER_SELECCIONADO = '';
+
+    let LISTA_CAPEX = [];
+    let CAPEX_CARGANDO = true;
+    let CAPEX_SELECCIONADO = '';
+    let CAPEX_ES_MANUAL = false;
+    const OPCION_CAPEX_OTRO = '__OTRO_CAPEX__';
+
     let MODO_COT = 'taller';
     let RFC_XML_ACTUAL = '';
     let FOLIO_MODAL_ACTUAL = '';
@@ -697,22 +708,44 @@
     const tallerInput = document.getElementById('cotTallerInput');
     const tallerList = document.getElementById('cotTallerList');
     const capexInput = document.getElementById('cotCapexInput');
+    const capexList = document.getElementById('cotCapexList');
+    const capexManualInput = document.getElementById('cotCapexManual');
+    const capexComboWrap = document.getElementById('capexComboWrap');
+
+    function actualizarVistaCapex() {
+      if (MODO_COT !== 'capex') return;
+      if (!CAPEX_CARGANDO && LISTA_CAPEX.length === 0) {
+        CAPEX_ES_MANUAL = true;
+        capexComboWrap.style.display = 'none';
+        capexManualInput.style.display = 'block';
+        capexManualInput.required = true;
+        capexInput.required = false;
+      } else {
+        capexComboWrap.style.display = 'block';
+        capexInput.required = true;
+        capexManualInput.style.display = CAPEX_ES_MANUAL ? 'block' : 'none';
+        capexManualInput.required = CAPEX_ES_MANUAL;
+      }
+    }
 
     function cambiarModoCot(modo) {
       MODO_COT = modo;
       modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === modo));
       tallerInput.classList.remove('field-error');
       capexInput.classList.remove('field-error');
+      capexManualInput.classList.remove('field-error');
 
       if (modo === 'capex') {
         campoCotTaller.style.display = 'none';
         tallerInput.required = false;
         tallerList.classList.remove('open');
         campoCotCapex.style.display = 'block';
-        capexInput.required = true;
+        actualizarVistaCapex();
       } else {
         campoCotCapex.style.display = 'none';
         capexInput.required = false;
+        capexManualInput.required = false;
+        capexList.classList.remove('open');
         campoCotTaller.style.display = 'block';
         tallerInput.required = true;
       }
@@ -827,7 +860,6 @@
       formEl.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
     }
 
-    // Quitar borde rojo al escribir o cambiar valor
     document.querySelectorAll('input[type="email"], input[type="text"]').forEach(inp => {
       inp.addEventListener('input', () => inp.classList.remove('field-error'));
     });
@@ -927,8 +959,11 @@
     });
 
     document.addEventListener('click', function(e) {
-      if (!e.target.closest('.combo-wrap')) {
+      if (!e.target.closest('#tallerComboWrap')) {
         tallerList.classList.remove('open');
+      }
+      if (!e.target.closest('#capexComboWrap')) {
+        capexList.classList.remove('open');
       }
     });
 
@@ -942,6 +977,78 @@
       })
       .catch(function() {
         TALLERES_CARGANDO = false;
+      });
+
+    // ---------- COMBOBOX PREDICTIVO DE PROYECTOS CAPEX ----------
+    function renderListaCapex(filtro) {
+      if (CAPEX_CARGANDO) {
+        capexList.innerHTML = '<div class="combo-empty">Cargando proyectos CAPEX activos...</div>';
+        capexList.classList.add('open');
+        return;
+      }
+      const q = normalizar(filtro);
+      const filtrados = LISTA_CAPEX.filter(c => !q || normalizar(c).includes(q));
+      let html = filtrados.map(function(c) {
+        const clase = (c === CAPEX_SELECCIONADO && !CAPEX_ES_MANUAL) ? 'combo-item selected' : 'combo-item';
+        const valSeguro = c.split('"').join('&quot;');
+        return '<div class="' + clase + '" data-val="' + valSeguro + '">' + escaparHtml(c) + '</div>';
+      }).join('');
+
+      if (filtrados.length === 0) {
+        html += '<div class="combo-empty">Sin coincidencias en proyectos activos</div>';
+      }
+      html += '<div class="combo-item" data-val="' + OPCION_CAPEX_OTRO + '" style="color:#b45309;font-weight:600;background:#fffbeb;">➕ Otro / Escribir código manualmente</div>';
+
+      capexList.innerHTML = html;
+      capexList.classList.add('open');
+    }
+
+    capexInput.addEventListener('focus', () => renderListaCapex(capexInput.value));
+    capexInput.addEventListener('input', () => {
+      CAPEX_SELECCIONADO = '';
+      CAPEX_ES_MANUAL = false;
+      capexManualInput.style.display = 'none';
+      capexManualInput.required = false;
+      capexInput.classList.remove('field-error');
+      renderListaCapex(capexInput.value);
+    });
+
+    capexList.addEventListener('mousedown', function(e) {
+      const item = e.target.closest('.combo-item');
+      if (!item) return;
+      e.preventDefault();
+      const val = item.dataset.val;
+      if (val === OPCION_CAPEX_OTRO) {
+        CAPEX_ES_MANUAL = true;
+        CAPEX_SELECCIONADO = '';
+        capexInput.value = 'Otro / Nuevo proyecto CAPEX';
+        capexManualInput.style.display = 'block';
+        capexManualInput.required = true;
+        capexManualInput.focus();
+      } else {
+        CAPEX_ES_MANUAL = false;
+        CAPEX_SELECCIONADO = val;
+        capexInput.value = val;
+        capexManualInput.value = '';
+        capexManualInput.style.display = 'none';
+        capexManualInput.required = false;
+      }
+      capexInput.classList.remove('field-error');
+      capexList.classList.remove('open');
+    });
+
+    llamarApi('obtenerCapexPortal')
+      .then(function(lista) {
+        LISTA_CAPEX = lista || [];
+        CAPEX_CARGANDO = false;
+        actualizarVistaCapex();
+        if (capexList.classList.contains('open')) {
+          renderListaCapex(capexInput.value);
+        }
+      })
+      .catch(function() {
+        CAPEX_CARGANDO = false;
+        actualizarVistaCapex();
       });
 
     // ---------- SUGERENCIA DE COTIZACIONES AUTORIZADAS ----------
@@ -1012,7 +1119,6 @@
       const rfc = rfcInp.value.trim().toUpperCase().replace(/\s+/g, '');
       const esCapex = (MODO_COT === 'capex');
       const tallerTxt = tallerInput.value.trim();
-      const codigoCapex = capexInput.value.trim();
       const pdfFile = document.getElementById('cotPdf').files[0];
       const btn = document.getElementById('btnCot');
       const msg = document.getElementById('msgCot');
@@ -1039,10 +1145,23 @@
       }
 
       let tallerValido = '';
+      let codigoCapex = '';
       if (esCapex) {
-        if (!codigoCapex) {
-          capexInput.classList.add('field-error');
-          errores.push('Ingresa el código o nombre del proyecto CAPEX.');
+        if (CAPEX_ES_MANUAL || LISTA_CAPEX.length === 0) {
+          codigoCapex = capexManualInput.value.trim();
+          if (!codigoCapex) {
+            capexManualInput.classList.add('field-error');
+            errores.push('Escribe el código o nombre del proyecto CAPEX.');
+          }
+        } else {
+          const capexTxt = capexInput.value.trim();
+          const capexValido = LISTA_CAPEX.find(c => normalizar(c) === normalizar(capexTxt)) || '';
+          if (!capexTxt || !capexValido) {
+            capexInput.classList.add('field-error');
+            errores.push('Selecciona un proyecto CAPEX de la lista o elige "Otro / Escribir código manualmente".');
+          } else {
+            codigoCapex = capexValido;
+          }
         }
       } else {
         tallerValido = LISTA_TALLERES.find(t => normalizar(t) === normalizar(tallerTxt)) || '';
@@ -1082,6 +1201,10 @@
         });
         form.reset();
         TALLER_SELECCIONADO = '';
+        CAPEX_SELECCIONADO = '';
+        CAPEX_ES_MANUAL = false;
+        capexManualInput.value = '';
+        capexManualInput.style.display = 'none';
         cambiarModoCot('taller');
         resetearCajasArchivo([['boxCotPdf', 'nameCotPdf', 'Toca para seleccionar archivo .pdf']]);
 
