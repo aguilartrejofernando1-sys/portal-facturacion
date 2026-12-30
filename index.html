@@ -3,18 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <title>Portal de Proveedores — Facturación Nacional</title>
+  <title>Portal de Proveedores — enviaflores</title>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #f8f6f2;
       --card: #ffffff;
-      --text: #0f172a;
+      --text: #1e293b;
       --muted: #64748b;
-      --border: #cbd5e1;
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --purple: #7c3aed;
-      --purple-dark: #6d28d9;
+      --border: #d6d3cd;
+      --primary: #006847;
+      --primary-dark: #005238;
+      --primary-soft: #eef7f4;
+      --primary-border: #a7d7c5;
+      --pink: #e31c74;
+      --pink-dark: #c01560;
+      --pink-soft: #fdf2f8;
+      --pink-border: #f9a8d4;
       --amber: #d97706;
       --green-bg: #dcfce7;
       --green-text: #166534;
@@ -39,17 +43,37 @@
 
     .header {
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .brand-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 6px;
+    }
+    .brand-wordmark {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: var(--pink);
+      line-height: 1;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
     }
     .header h1 {
-      margin: 0 0 4px;
-      font-size: 21px;
+      margin: 0 0 3px;
+      font-size: 19px;
       font-weight: 700;
-      color: var(--text);
+      color: var(--primary);
     }
     .header p {
       margin: 0;
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--muted);
     }
 
@@ -57,7 +81,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      background: #e2e8f0;
+      background: #eae6de;
       padding: 5px;
       border-radius: 12px;
       margin-bottom: 14px;
@@ -78,20 +102,23 @@
       color: var(--primary);
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
-    .tab-btn.active[data-tab="complemento"] { color: var(--purple); }
+    .tab-btn.active[data-tab="complemento"] { color: var(--pink); }
 
     .card {
       background: var(--card);
       border-radius: 16px;
       padding: 22px 18px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+      border-top: 4px solid var(--primary);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+      transition: border-color 0.2s ease;
     }
+    .card.tab-complemento { border-top-color: var(--pink); }
 
     .panel { display: none; }
     .panel.active { display: block; }
 
     .panel-desc {
-      margin: 0 0 14px;
+      margin: 0 0 12px;
       font-size: 13.5px;
       color: var(--muted);
       line-height: 1.45;
@@ -103,7 +130,7 @@
       color: var(--muted);
     }
     .req {
-      color: var(--red);
+      color: var(--pink);
       font-weight: 700;
       margin-left: 2px;
     }
@@ -130,7 +157,7 @@
     }
     .mode-btn {
       border: 1.5px solid var(--border);
-      background: #f8fafc;
+      background: #faf9f6;
       color: #475569;
       padding: 10px 8px;
       border-radius: 10px;
@@ -141,7 +168,7 @@
     }
     .mode-btn.active[data-mode="taller"] {
       border-color: var(--primary);
-      background: #eff6ff;
+      background: var(--primary-soft);
       color: var(--primary-dark);
     }
     .mode-btn.active[data-mode="capex"] {
@@ -196,7 +223,7 @@
     }
     .combo-item:last-child { border-bottom: none; }
     .combo-item:hover, .combo-item.selected {
-      background: #eff6ff;
+      background: var(--primary-soft);
       color: var(--primary-dark);
       font-weight: 600;
     }
@@ -212,7 +239,7 @@
     }
     .chips-label {
       font-size: 12px;
-      color: #1e40af;
+      color: var(--primary);
       margin-bottom: 6px;
       font-weight: 600;
     }
@@ -222,16 +249,16 @@
       gap: 6px;
     }
     .chip {
-      border: 1px solid #bfdbfe;
-      background: #eff6ff;
-      color: #1e40af;
+      border: 1px solid var(--primary-border);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
       border-radius: 999px;
       padding: 6px 11px;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
     }
-    .chip:hover { background: #dbeafe; }
+    .chip:hover { background: #d6ede5; }
 
     .file-box {
       position: relative;
@@ -242,15 +269,15 @@
       padding: 13px 14px;
       border: 1.5px dashed var(--border);
       border-radius: 10px;
-      background: #f8fafc;
+      background: #faf9f6;
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
     }
-    .file-box:hover { border-color: var(--primary); background: #eff6ff; }
+    .file-box:hover { border-color: var(--primary); background: var(--primary-soft); }
     .file-box.has-file {
       border-style: solid;
-      border-color: #22c55e;
-      background: #f0fdf4;
+      border-color: var(--primary);
+      background: var(--primary-soft);
     }
     .file-box input[type="file"] {
       position: absolute;
@@ -268,7 +295,7 @@
       white-space: nowrap;
     }
     .file-box.has-file .file-name {
-      color: #166534;
+      color: var(--primary-dark);
       font-weight: 600;
     }
     .file-tag {
@@ -277,12 +304,12 @@
       font-weight: 600;
       padding: 4px 9px;
       border-radius: 6px;
-      background: #e2e8f0;
+      background: #e7e5df;
       color: #334155;
     }
     .file-box.has-file .file-tag {
-      background: #bbf7d0;
-      color: #166534;
+      background: var(--primary);
+      color: #ffffff;
     }
 
     .submit-btn {
@@ -300,8 +327,8 @@
     }
     .submit-btn:hover { background: var(--primary-dark); }
     .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .submit-btn.purple { background: var(--purple); }
-    .submit-btn.purple:hover { background: var(--purple-dark); }
+    .submit-btn.pink { background: var(--pink); }
+    .submit-btn.pink:hover { background: var(--pink-dark); }
 
     .msg {
       margin-top: 16px;
@@ -313,6 +340,16 @@
     }
     .msg.ok { background: var(--green-bg); color: var(--green-text); border: 1px solid #bbf7d0; display: block; }
     .msg.err { background: var(--red-bg); color: var(--red-text); border: 1px solid #fecaca; display: block; }
+
+    /* Leyenda única de dudas al pie del portal */
+    .portal-footer {
+      text-align: center;
+      margin-top: 16px;
+      padding: 0 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
 
     /* Ventana emergente (Modal) para las 3 pestañas */
     .modal-backdrop {
@@ -361,15 +398,15 @@
       line-height: 1.45;
     }
     .folio-banner {
-      background: #eff6ff;
-      border: 2px solid #2563eb;
+      background: var(--bg);
+      border: 2px solid var(--primary);
       border-radius: 12px;
       padding: 14px 12px;
       margin-bottom: 12px;
     }
     .folio-label {
-      font-size: 12px;
-      color: #1e40af;
+      font-size: 11.5px;
+      color: var(--primary);
       font-weight: 700;
       letter-spacing: 0.5px;
     }
@@ -377,13 +414,13 @@
       font-size: 30px;
       font-weight: 800;
       letter-spacing: 1.5px;
-      color: #1d4ed8;
+      color: var(--pink);
       margin: 6px 0 10px;
       word-break: break-all;
     }
     .copy-btn {
       border: none;
-      background: #2563eb;
+      background: var(--primary);
       color: #ffffff;
       padding: 9px 18px;
       border-radius: 8px;
@@ -391,11 +428,11 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .copy-btn:hover { background: #1d4ed8; }
+    .copy-btn:hover { background: var(--primary-dark); }
 
     .modal-details {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: #faf9f6;
+      border: 1px solid #e5e2dc;
       border-radius: 10px;
       padding: 12px 14px;
       text-align: left;
@@ -405,10 +442,10 @@
       margin-bottom: 14px;
       display: none;
     }
-    .modal-details.purple-box {
-      background: #f5f3ff;
-      border-color: #ddd6fe;
-      color: #4c1d95;
+    .modal-details.pink-box {
+      background: var(--pink-soft);
+      border-color: var(--pink-border);
+      color: #831843;
     }
 
     .warn-text {
@@ -426,7 +463,7 @@
     .modal-close-btn {
       width: 100%;
       border: none;
-      background: #0f172a;
+      background: var(--primary);
       color: #ffffff;
       padding: 13px;
       border-radius: 11px;
@@ -434,14 +471,14 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .modal-close-btn:hover { background: #1e293b; }
-    .modal-close-btn.purple-btn { background: var(--purple); }
-    .modal-close-btn.purple-btn:hover { background: var(--purple-dark); }
+    .modal-close-btn:hover { background: var(--primary-dark); }
+    .modal-close-btn.pink-btn { background: var(--pink); }
+    .modal-close-btn.pink-btn:hover { background: var(--pink-dark); }
 
     .info-pill {
-      background: #f5f3ff;
-      border: 1px solid #ddd6fe;
-      color: #5b21b6;
+      background: var(--pink-soft);
+      border: 1px solid var(--pink-border);
+      color: #9d174d;
       border-radius: 10px;
       padding: 11px 12px;
       font-size: 13px;
@@ -458,6 +495,10 @@
 <body>
   <div class="shell">
     <div class="header">
+      <div class="brand-bar" aria-label="enviaflores">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-wordmark">enviaflores</span>
+      </div>
       <h1>Portal de Proveedores</h1>
       <p>Facturación Nacional — Mantenimiento</p>
     </div>
@@ -468,7 +509,7 @@
       <button type="button" class="tab-btn" data-tab="complemento">Complemento</button>
     </div>
 
-    <div class="card">
+    <div id="mainCard" class="card">
       <!-- ==================== PESTAÑA 1: COTIZACIÓN (TODOS OBLIGATORIOS) ==================== -->
       <section id="panel-cotizacion" class="panel">
         <p class="panel-desc">Sube tu cotización en PDF para revisión. Al enviarla recibirás un <strong>folio único</strong> que usarás al facturar.</p>
@@ -527,7 +568,7 @@
 
       <!-- ==================== PESTAÑA 2: FACTURA (CORREO, XML Y PDF OBLIGATORIOS) ==================== -->
       <section id="panel-factura" class="panel">
-        <p class="panel-desc">Adjunta tu XML y PDF de factura (CFDI de Ingreso). Si corresponde a una cotización aprobada, ingresa tu folio otorgado por Envia Flores.</p>
+        <p class="panel-desc">Adjunta tu XML y PDF de factura (CFDI de Ingreso). Si corresponde a una cotización aprobada, ingresa tu folio otorgado por enviaflores.</p>
         <p class="req-legend"><span class="req">*</span> Campos obligatorios.</p>
 
         <form id="formFac" novalidate>
@@ -604,12 +645,16 @@
             </div>
           </div>
 
-          <button type="submit" id="btnComp" class="submit-btn purple">Subir Complemento de Pago</button>
+          <button type="submit" id="btnComp" class="submit-btn pink">Subir Complemento de Pago</button>
         </form>
 
         <div id="msgComp" class="msg"></div>
       </section>
     </div>
+
+    <footer class="portal-footer">
+      Si tienes alguna duda o aclaración, por favor infórmalo directamente al <strong>encargado de mantenimiento</strong>.
+    </footer>
   </div>
 
   <!-- ==================== VENTANA EMERGENTE DE CONFIRMACIÓN ==================== -->
@@ -683,6 +728,7 @@
       TAB_INICIAL = 'factura';
     }
 
+    const mainCard = document.getElementById('mainCard');
     const tabBtns = document.querySelectorAll('.tab-btn');
     const panels = {
       cotizacion: document.getElementById('panel-cotizacion'),
@@ -693,6 +739,7 @@
     function activarTab(nombre) {
       tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === nombre));
       Object.keys(panels).forEach(k => panels[k].classList.toggle('active', k === nombre));
+      mainCard.classList.toggle('tab-complemento', nombre === 'complemento');
     }
 
     tabBtns.forEach(btn => btn.addEventListener('click', () => activarTab(btn.dataset.tab)));
@@ -782,7 +829,7 @@
 
       if (opciones.detallesHtml) {
         modalDetalles.innerHTML = opciones.detallesHtml;
-        modalDetalles.className = 'modal-details' + (opciones.esMorado ? ' purple-box' : '');
+        modalDetalles.className = 'modal-details' + (opciones.esRosa ? ' pink-box' : '');
         modalDetalles.style.display = 'block';
       } else {
         modalDetalles.innerHTML = '';
@@ -798,7 +845,7 @@
       }
 
       btnCerrarModal.textContent = opciones.textoBoton || 'Entendido';
-      btnCerrarModal.className = 'modal-close-btn' + (opciones.esMorado ? ' purple-btn' : '');
+      btnCerrarModal.className = 'modal-close-btn' + (opciones.esRosa ? ' pink-btn' : '');
       modalConfirm.classList.add('open');
     }
 
@@ -1328,7 +1375,7 @@
 
         abrirModalConfirmacion({
           titulo: '¡Factura recibida!',
-          subHtml: 'Tu factura quedó registrada y lista para revisión.',
+          subHtml: 'Tu factura quedó registrada y lista para revisión. Guarda este número para cualquier seguimiento.',
           folio: res.id,
           folioLabel: 'FOLIO DE SEGUIMIENTO ENVIAFLORES',
           detallesHtml: detallesFac,
@@ -1417,7 +1464,7 @@
           titulo: '¡Complemento registrado!',
           subHtml: 'Tu complemento de pago fue vinculado automáticamente.',
           detallesHtml: detallesComp,
-          esMorado: true,
+          esRosa: true,
           textoBoton: 'Entendido'
         });
       } catch (err) {
